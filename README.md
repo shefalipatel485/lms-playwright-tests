@@ -96,3 +96,5 @@ lms-playwright-tests/
 * **HTML Test Report**: Open `reports/test_report.html` in any web browser.
 * **Test Case Sheet (70 Cases)**: Open `deliverables/Test_Case_Sheet.xlsx`.
 * **Bug & Observation Report (6 Items)**: Open `deliverables/Bug_Report.xlsx`.
+## Suite Execution Recording
+- Demo Video (Google Drive): [Watch 3-5 Min Test Suite Recording](https://drive.google.com/file/d/1fhEkksrNeEf1004cWGwocrCPUuEj918S/view?usp=drive_link)

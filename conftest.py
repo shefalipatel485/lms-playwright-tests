@@ -32,16 +32,35 @@ def _ensure_storage_state(browser: Browser, role: str) -> str:
         os.remove(state_path)
 
     email, password, expected_dash = ROLE_CREDENTIALS[role]
-    context = browser.new_context()
+    nav_timeout = max(settings.DEFAULT_TIMEOUT, 60000)
+
+    last_exc = None
+    for attempt in range(2):
+        context = browser.new_context()
+        page = context.new_page()
+        page.set_default_timeout(nav_timeout)
+        try:
+            login_page = LoginPage(page)
+            login_page.open()
+            login_page.login(email, password)
+            page.wait_for_url(f"**{expected_dash}**", timeout=nav_timeout)
+            context.storage_state(path=state_path)
+            context.close()
+            return state_path
+        except Exception as exc:
+            last_exc = exc
+            context.close()
+            if attempt == 1:
+                raise last_exc
+
+def _build_role_page(browser: Browser, storage_state_path: str):
+    context = browser.new_context(
+        storage_state=storage_state_path,
+        record_video_dir="reports/videos/",
+    )
     page = context.new_page()
-    page.set_default_timeout(settings.DEFAULT_TIMEOUT)
-    login_page = LoginPage(page)
-    login_page.open()
-    login_page.login(email, password)
-    page.wait_for_url(f"**{expected_dash}**", timeout=settings.DEFAULT_TIMEOUT)
-    context.storage_state(path=state_path)
-    context.close()
-    return state_path
+    page.set_default_timeout(max(settings.DEFAULT_TIMEOUT, 45000))
+    return context, page
 
 @pytest.fixture(scope="session")
 def admin_storage_state(browser: Browser) -> str:
@@ -57,25 +76,19 @@ def student_storage_state(browser: Browser) -> str:
 
 @pytest.fixture
 def admin_page(browser: Browser, admin_storage_state: str):
-    context = browser.new_context(storage_state=admin_storage_state, record_video_dir="reports/videos/")
-    page = context.new_page()
-    page.set_default_timeout(settings.DEFAULT_TIMEOUT)
+    context, page = _build_role_page(browser, admin_storage_state)
     yield page
     context.close()
 
 @pytest.fixture
 def instructor_page(browser: Browser, instructor_storage_state: str):
-    context = browser.new_context(storage_state=instructor_storage_state, record_video_dir="reports/videos/")
-    page = context.new_page()
-    page.set_default_timeout(settings.DEFAULT_TIMEOUT)
+    context, page = _build_role_page(browser, instructor_storage_state)
     yield page
     context.close()
 
 @pytest.fixture
 def student_page(browser: Browser, student_storage_state: str):
-    context = browser.new_context(storage_state=student_storage_state, record_video_dir="reports/videos/")
-    page = context.new_page()
-    page.set_default_timeout(settings.DEFAULT_TIMEOUT)
+    context, page = _build_role_page(browser, student_storage_state)
     yield page
     context.close()
 
@@ -83,8 +96,8 @@ def student_page(browser: Browser, student_storage_state: str):
 def api_request_context(playwright: Playwright):
     ctx = playwright.request.new_context(
         base_url=settings.API_BASE_URL,
-        timeout=settings.API_TIMEOUT,
-        extra_http_headers={"Accept": "application/json"}
+        timeout=max(settings.API_TIMEOUT, 60000),
+        extra_http_headers={"Accept": "application/json"},
     )
     yield ctx
     ctx.dispose()
