@@ -1,0 +1,13 @@
+.env
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.auth/
+reports/*.html
+reports/screenshots/*
+reports/traces/*
+reports/videos/*
+!reports/.gitkeep
+venv/
+.venv/
